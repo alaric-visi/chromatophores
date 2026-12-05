@@ -1,0 +1,31 @@
+{
+  "name": "chromatophores",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Generative pixel-walk painting toy on an HTML canvas.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "npm run build && playwright test",
+    "e2e:ui": "npm run build && playwright test --ui",
+    "bench": "npm run build && node scripts/bench.mjs",
+    "bench:ci": "node scripts/bench.mjs 1000 6000 20000 | sed -e '1i ```' -e '$a ```'",
+    "check": "npm run typecheck && npm test && npm run e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

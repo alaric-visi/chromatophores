@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chromatophores</title>
+<meta name="description" content="Generative pixel painting: coloured pixels drift across a grid and leave trails.">
+<meta name="theme-color" content="#0e1014">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23111'/%3E%3Crect x='3' y='3' width='4' height='4' fill='%23e0483e'/%3E%3Crect x='9' y='5' width='4' height='4' fill='%23ffb300' opacity='.8'/%3E%3Crect x='5' y='9' width='4' height='4' fill='%23c2185b' opacity='.6'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="canvas" aria-label="Chromatophores canvas. Click and drag to paint."></canvas>
+
+<aside id="panel" aria-label="Controls">
+  <header>
+    <button class="grab" type="button"><span aria-hidden="true"></span></button>
+    <h1>Chromatophores</h1>
+    <div class="head-buttons">
+      <button id="fsBtn" class="icon" type="button" aria-label="Fullscreen">⤢</button>
+      <button id="hideBtn" class="icon" type="button" aria-label="Hide controls">✕</button>
+    </div>
+  </header>
+  <div class="mode"><button id="presetsBtn" type="button" class="presets-btn">Presets</button></div>
+  <section data-group="colour"></section>
+  <section data-group="emission"></section>
+  <section data-group="motion"></section>
+  <section data-group="pixel"></section>
+  <section data-group="brush"></section>
+  <div class="history"></div>
+  <div class="actions"></div>
+  <footer class="hint">
+    <span>Drag to paint · <button id="helpBtn" type="button" class="link">Shortcuts <kbd>?</kbd></button></span>
+    <span id="stats" aria-live="off"></span>
+  </footer>
+</aside>
+<button id="showBtn" type="button" aria-label="Show controls">☰</button>
+
+<div id="banner" role="region" aria-label="Shared piece" hidden>
+  <span id="bannerText"></span>
+  <button id="bannerKeep" type="button">Keep these settings</button>
+  <button id="bannerRestore" type="button">Restore mine</button>
+</div>
+
+<pre id="bench" hidden></pre>
+<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAction" type="button" hidden></button></div>
+
+<dialog id="shot" aria-label="Your file">
+  <img id="shotImg" alt="Snapshot of the canvas">
+  <video id="shotVideo" controls loop playsinline hidden></video>
+  <p id="shotHint">Right-click (or long-press) and choose <b>Save image</b>.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+
+<dialog id="exportDlg" aria-labelledby="exportTitle">
+  <h2 id="exportTitle">Export</h2>
+  <div class="export-grid">
+    <button id="exPng" type="button"><b>PNG</b><span>As shown</span></button>
+    <button id="exPng2" type="button"><b>PNG 2×</b><span id="exPng2Size">Re-rendered</span></button>
+    <button id="exPng4" type="button"><b>PNG 4×</b><span id="exPng4Size">Re-rendered</span></button>
+    <button id="exVideo" type="button"><b>Record video</b><span id="exVideoNote">Up to 60 s</span></button>
+  </div>
+  <p id="exNote" class="note"></p>
+  <div id="exProgress" class="progress" hidden><span></span></div>
+  <form method="dialog" class="dlg-buttons">
+    <button id="exReplay" type="button">Replay from start</button>
+    <button id="exInstall" type="button" hidden>Install app</button>
+    <span class="spacer"></span>
+    <button>Close</button>
+  </form>
+</dialog>
+
+<div id="timeline" role="group" aria-label="Timeline">
+  <span id="tlNow" class="tl-time">0:00</span>
+  <input id="tlRange" type="range" min="0" max="0" step="50" value="0" aria-label="Time in the piece (drag to rewind or fast-forward)">
+  <span id="tlMax" class="tl-time">0:00</span>
+</div>
+
+<div id="rec" role="status" hidden><span class="rec-dot" aria-hidden="true"></span><span id="recTime">0:00</span><button id="recStop" type="button">Stop</button></div>
+
+<dialog id="shareDlg" aria-labelledby="shareTitle">
+  <h2 id="shareTitle">Share this piece</h2>
+  <p>The link reopens these settings and seed from the start. It replays exactly on a window of the same size, and doesn't include anything you painted by hand.</p>
+  <input id="shareUrl" type="text" readonly aria-label="Share link">
+  <form method="dialog" class="dlg-buttons">
+    <button id="shareCopy" type="button">Copy</button>
+    <button>Close</button>
+  </form>
+</dialog>
+
+<dialog id="presetsDlg" aria-labelledby="presetsTitle" class="wide">
+  <h2 id="presetsTitle">Presets</h2>
+  <p>Each preset is a look and a seed, so it always starts the same piece. Loading one can be undone.</p>
+  <div id="presetGrid" class="preset-grid"></div>
+  <h3>Yours</h3>
+  <p id="userPresetEmpty" class="empty">Nothing saved yet. Name the current piece below to keep it here.</p>
+  <div id="userPresetGrid" class="preset-grid"></div>
+  <form id="presetSave" class="preset-save">
+    <input id="presetName" type="text" maxlength="40" placeholder="Name this piece" aria-label="Preset name" required>
+    <button type="submit">Save current</button>
+    <span class="spacer"></span>
+    <button id="presetImport" type="button">Import…</button>
+    <button id="presetExport" type="button">Export</button>
+    <input id="presetFile" type="file" accept="application/json,.json" hidden>
+  </form>
+  <form method="dialog" class="dlg-buttons"><button>Close</button></form>
+</dialog>
+
+<dialog id="keysDlg" aria-labelledby="keysTitle">
+  <h2 id="keysTitle">Keyboard shortcuts</h2>
+  <div id="keysList"></div>
+  <form method="dialog" class="dlg-buttons"><button>Close</button></form>
+</dialog>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
